@@ -15,7 +15,7 @@ func main() {
 
 	nodeID := "ZTAS@0001"
 	nodeAddr := "localhost:50052"
-	hubAddr := "104.43.91.57:50051"
+	hubAddr := "172.188.97.210:50051"
 
 	znode_engine.RunZCoreWHub(nodeID, nodeAddr, NodeIP, hubAddr)
 }
