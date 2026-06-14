@@ -6,13 +6,13 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/Z-TAS-Solutions/Z-QryptGIN/internal/pkg/zfusionproto"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/keepalive"
+
+	"github.com/Z-TAS-Solutions/Z-QryptGIN/internal/pkg/zfusionproto"
 )
 
-func RunZFusionClient(ip string) (zfusionproto.FusionCaptureServiceClient, *grpc.ClientConn, error) {
+func RunZFusionClient(ip string) (zfusionproto.FusionCaptureServiceClient, error) {
 	var target string
 
 	if ip != "" {
@@ -25,12 +25,6 @@ func RunZFusionClient(ip string) (zfusionproto.FusionCaptureServiceClient, *grpc
 		}
 	}
 
-	kpc := keepalive.ClientParameters{
-		Time:                30 * time.Second,
-		Timeout:             5 * time.Second,
-		PermitWithoutStream: true,
-	}
-
 	log.Printf("[ZTAS] Attempting to connect to ZFusionCore via %s (%s detected)...", target, runtime.GOOS)
 
 	for {
@@ -39,7 +33,6 @@ func RunZFusionClient(ip string) (zfusionproto.FusionCaptureServiceClient, *grpc
 		zFusionConn, err := grpc.DialContext(ctx, target,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 			grpc.WithBlock(),
-			grpc.WithKeepaliveParams(kpc),
 		)
 
 		if err != nil {
@@ -53,6 +46,6 @@ func RunZFusionClient(ip string) (zfusionproto.FusionCaptureServiceClient, *grpc
 		log.Printf("[FusionClient] Successfully connected to ZCrypt-FusionEngine at %s", target)
 
 		zFusionClient := zfusionproto.NewFusionCaptureServiceClient(zFusionConn)
-		return zFusionClient, zFusionConn, nil
+		return zFusionClient, nil
 	}
 }
