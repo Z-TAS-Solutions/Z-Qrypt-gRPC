@@ -174,7 +174,7 @@ func (z *ZCoreService) HandleFusionMatch(zFusionResponse *zfusionproto.ZFusionRe
 
 	if z.ZIPCClient != nil {
 		matchCtx, matchCancel := context.WithTimeout(context.Background(), 5*time.Second)
-		matchResult, score, err := z.ZIPCClient.MatchTemplate(matchCtx, zFusionResponse.FusionBitstream)
+		matchResult, score, matchedUser, err := z.ZIPCClient.MatchTemplate(matchCtx, zFusionResponse.FusionBitstream)
 		matchCancel()
 
 		var ledStatus zscanproto.LEDStatus
@@ -182,21 +182,23 @@ func (z *ZCoreService) HandleFusionMatch(zFusionResponse *zfusionproto.ZFusionRe
 			log.Printf("Match Denied (Score: %f, Error: %v)", score, err)
 			ledStatus = zscanproto.LEDStatus_FAILED
 		} else {
-			log.Printf("Match SUCCESS (Score: %f)", score)
+			log.Printf("Match SUCCESS (User: %s, Score: %f)", matchedUser, score)
 			ledStatus = zscanproto.LEDStatus_SUCCESS
 
-			go func(uid string) {
-				twoFACtx, twoFACancel := context.WithTimeout(context.Background(), 5*time.Second)
-				defer twoFACancel()
+			if z.ZCoreHub != nil {
+				go func(uid string) {
+					twoFACtx, twoFACancel := context.WithTimeout(context.Background(), 5*time.Second)
+					defer twoFACancel()
 
-				log.Printf("[ZCore] Sending 2FA Request for User: %s", uid)
-				resp, err := z.ZCoreHub.Request2FA(twoFACtx, &zcoreproto.TwoFARequest{UserId: uid})
-				if err != nil {
-					log.Printf("[ZCore] 2FA Request failed for User %s: %v", uid, err)
-					return
-				}
-				log.Printf("[ZCore] 2FA Response for User %s: %s (Success: %v)", uid, resp.Message, resp.Success)
-			}("zischl")
+					log.Printf("[ZCore] Sending 2FA Request for User: %s", uid)
+					resp, err := z.ZCoreHub.Request2FA(twoFACtx, &zcoreproto.TwoFARequest{UserId: uid})
+					if err != nil {
+						log.Printf("[ZCore] 2FA Request failed for User %s: %v", uid, err)
+						return
+					}
+					log.Printf("[ZCore] 2FA Response for User %s: %s (Success: %v)", uid, resp.Message, resp.Success)
+				}(matchedUser)
+			}
 		}
 
 		tofEventStream.Send(&zscanproto.ToFEvent{

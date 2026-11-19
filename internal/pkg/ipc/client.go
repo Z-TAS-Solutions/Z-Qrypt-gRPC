@@ -72,18 +72,15 @@ func (c *ZIPCClient) Ping(ctx context.Context, message string) (string, error) {
 	return resp.Ping, nil
 }
 
-func (c *ZIPCClient) MatchTemplate(ctx context.Context, livePayload []byte) (bool, float32, error) {
+func (c *ZIPCClient) MatchTemplate(ctx context.Context, livePayload []byte) (bool, float32, string, error) {
 	req := &zipcproto.MatchTemplateRequest{
 		Payload: livePayload,
 	}
 	resp, err := c.crypticSvc.MatchTemplate(ctx, req)
 	if err != nil {
-		return false, 0, fmt.Errorf("ZIPC MatchTemplate remote error: %w", err)
+		return false, 0, "", fmt.Errorf("ZIPC MatchTemplate remote error: %w", err)
 	}
-	if resp.ResponseMessage != "" {
-		return resp.Matched, resp.MatchScore, fmt.Errorf("cryptic service error: %s", resp.ResponseMessage)
-	}
-	return resp.Matched, resp.MatchScore, nil
+	return resp.Matched, resp.MatchScore, resp.Payload, nil
 }
 
 func (c *ZIPCClient) StoreEncryptedTemplate(ctx context.Context, userID, templateID, templateType string, rawTemplateData []byte) (bool, error) {
