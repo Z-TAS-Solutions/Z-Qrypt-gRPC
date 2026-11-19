@@ -11,7 +11,8 @@ import (
 func main() {
 	NodeIP, err := utils.GetPublicIP()
 	if err != nil {
-		log.Fatalf("Failed to retrieve Node IP!")
+		log.Println("[ZNode] Warning: Failed to retrieve Public IP, defaulting to 127.0.0.1")
+		NodeIP = "127.0.0.1"
 	}
 
 	nodeID := "ZTAS@0001"

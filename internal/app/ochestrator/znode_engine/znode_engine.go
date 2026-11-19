@@ -23,7 +23,12 @@ func RunZCoreWHub(nodeID, nodeAddr, nodePubIP, hubAddr string) {
 
 	ZCoreService := &zcore.ZCoreService{}
 
-	zclient_handler.RunZClientHandlerEx(ZCoreService, nodeID, nodeAddr, nodePubIP, hubAddr)
+	if hubAddr != "" {
+		zclient_handler.RunZClientHandlerEx(ZCoreService, nodeID, nodeAddr, nodePubIP, hubAddr)
+	} else {
+		log.Println("[ZNodeEngine] No REMOTE_GRPC_SERVER configured; running in standalone local mode.")
+		zclient_handler.RunZClientHandler(ZCoreService)
+	}
 
 	go ZCoreService.ZCoreEngine(eventQueue)
 
