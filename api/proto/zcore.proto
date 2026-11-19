@@ -48,3 +48,108 @@ message EnrollmentResponse {
   bool accepted = 1;
   string message = 2;
 }
+
+service ZEdgeTelemetryService {
+  rpc StreamMetrics(StreamMetricsRequest) returns (stream MetricsResponse);
+  rpc StreamLogs(StreamLogsRequest) returns (stream LogEntry);
+}
+
+message StreamMetricsRequest {}
+
+message LatencyMetrics {
+  int32 current = 1;
+  int32 max = 2;
+  repeated int32 chart_data = 3;
+}
+
+message UptimeSegment {
+  bool is_healthy = 1;
+}
+
+message UptimeMetrics {
+  string value = 1;
+  repeated UptimeSegment history = 2;
+  string start_time = 3;
+  string end_time = 4;
+}
+
+message AuthVolumeMetrics {
+  int64 value = 1;
+  float change = 2;
+  repeated float chart_data = 3;
+}
+
+message AvgAuthTimeMetrics {
+  int32 value = 1;
+  float change = 2;
+  repeated float chart_data = 3;
+}
+
+message MetricsResponse {
+  LatencyMetrics latency = 1;
+  UptimeMetrics uptime = 2;
+  AuthVolumeMetrics auth_count = 3;
+  AvgAuthTimeMetrics auth_time = 4;
+}
+
+message StreamLogsRequest {
+  string severity_filter = 1;
+}
+
+message LogEntry {
+  string timestamp = 1;
+  string severity = 2;
+  string subsystem = 3;
+  string message = 4;
+}
+
+service ZScannerManager {
+  rpc ListScanners(ListScannersRequest) returns (ListScannersResponse);
+  rpc ListDiscoveredScanners(ListDiscoveredScannersRequest) returns (ListDiscoveredScannersResponse);
+  rpc ProvisionScanner(ProvisionScannerRequest) returns (ProvisionScannerResponse);
+}
+
+message ListScannersRequest {}
+
+message FirmwareInfo {
+  string version = 1;
+  bool is_up_to_date = 2;
+}
+
+// status can be either one of these 3 "active" "inactive" "busy"
+message BiometricScanner {
+  string id = 1;
+  string name = 2;
+  string location = 3;
+  string ip_address = 4;
+  string status = 5;
+  FirmwareInfo firmware = 6;
+}
+
+message ListScannersResponse {
+  repeated BiometricScanner scanners = 1;
+}
+
+message ListDiscoveredScannersRequest {}
+
+message DiscoveredScanner {
+  string id = 1;
+  string name = 2;
+  string ip_address = 3;
+}
+
+message ListDiscoveredScannersResponse {
+  repeated DiscoveredScanner scanners = 1;
+}
+
+message ProvisionScannerRequest {
+  string id = 1;
+  string name = 2;
+  string location = 3;
+  string ip_address = 4;
+}
+
+message ProvisionScannerResponse {
+  bool success = 1;
+  string message = 2;
+}
