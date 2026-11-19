@@ -3,6 +3,7 @@ package znode
 import (
 	"context"
 	"log"
+	"strings"
 
 	"github.com/Z-TAS-Solutions/Z-QryptGIN/internal/app/service/zcore"
 	"github.com/Z-TAS-Solutions/Z-QryptGIN/internal/pkg/zcoreproto"
@@ -15,16 +16,30 @@ type ZCoreNode struct {
 }
 
 func (s *ZCoreNode) StartEnrollment(ctx context.Context, req *zcoreproto.EnrollmentRequest) (*zcoreproto.EnrollmentResponse, error) {
-	log.Printf("[ZCoreNode] StartEnrollment requested for UserID: %s", req.UserId)
+	CleanUID := strings.TrimSpace(req.UserId)
+
+	if CleanUID == "" || strings.EqualFold(CleanUID, "cancel") {
+		log.Println("[ZCoreNode] Empty UserID received.")
+		s.EventChannel <- zcore.ZEvent{
+			Type:    zcore.ZHubTrigger,
+			Payload: "",
+		}
+		return &zcoreproto.EnrollmentResponse{
+			Accepted: true,
+			Message:  "Enrollment cancelled.",
+		}, nil
+	}
+
+	log.Printf("[ZCoreNode] StartEnrollment requested for UserID: %s", CleanUID)
 
 	s.EventChannel <- zcore.ZEvent{
-		Type:    zcore.EventType(2),
-		Payload: req.UserId,
+		Type:    zcore.ZHubTrigger,
+		Payload: CleanUID,
 	}
 
 	return &zcoreproto.EnrollmentResponse{
 		Accepted: true,
-		Message:  "Node enrollment initiated for user " + req.UserId,
+		Message:  "Node enrollment initiated for user " + CleanUID,
 	}, nil
 }
 

@@ -21,7 +21,6 @@ type EventType int
 
 const (
 	ZPiTrigger EventType = iota
-	ZPiTriggerOffline
 	ZHubTrigger
 )
 
@@ -225,13 +224,12 @@ func (z *ZCoreService) ZCoreEngine(eventQueue chan ZEvent) {
 			tofEvent, err := tofEventStream.Recv()
 			if err != nil {
 				log.Printf("[ZCore] Stream lost: %v. Attempting reconnect...", err)
-				eventQueue <- ZEvent{Type: EventType(1), Payload: err}
 				break
 			}
 
 			if tofEvent.Type == zscanproto.ToFEvent_TRIGGER {
 				eventQueue <- ZEvent{
-					Type:    EventType(0),
+					Type:    ZPiTrigger,
 					Payload: tofEventStream,
 				}
 			}

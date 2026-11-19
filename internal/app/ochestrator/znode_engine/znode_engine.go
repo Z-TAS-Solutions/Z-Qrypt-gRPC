@@ -3,6 +3,7 @@ package znode_engine
 import (
 	"log"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/Z-TAS-Solutions/Z-QryptGIN/internal/app/service/zclient_handler"
@@ -38,7 +39,7 @@ func RunZCoreWHub(nodeID, nodeAddr, nodePubIP, hubAddr string) {
 			log.Printf("Received gRPC event: %v", event.Type)
 
 			switch event.Type {
-			case zcore.EventType(0):
+			case zcore.ZPiTrigger:
 				stream, ok := event.Payload.(zscanproto.ZPiController_ToFEventStreamClient)
 				if !ok {
 					log.Println("Error: Payload was not a ToF stream client!")
@@ -59,20 +60,23 @@ func RunZCoreWHub(nodeID, nodeAddr, nodePubIP, hubAddr string) {
 					go ZCoreService.HandleFusionSession(stream)
 				}
 
-			case zcore.EventType(1):
-				log.Println("Sensor lost! Attempting recovery...")
-
-			case zcore.EventType(2):
+			case zcore.ZHubTrigger:
 				userID, ok := event.Payload.(string)
 				if !ok {
 					log.Println("Error: Enrollment payload was not a string!")
 					continue
 				}
-				log.Printf("Received Enrollment Command for User: %s", userID)
 
 				ZCoreService.Mu.Lock()
-				ZCoreService.EnrollmentPending = true
-				ZCoreService.PendingUserID = userID
+				if userID == "" || strings.EqualFold(userID, "cancel") {
+					log.Println("[ZNodeEngine] Empty User ID or cancel received. Enrollment cancelled..")
+					ZCoreService.EnrollmentPending = false
+					ZCoreService.PendingUserID = ""
+				} else {
+					log.Printf("[ZNodeEngine] Enrollment armed for User: %s", userID)
+					ZCoreService.EnrollmentPending = true
+					ZCoreService.PendingUserID = userID
+				}
 				ZCoreService.Mu.Unlock()
 			}
 

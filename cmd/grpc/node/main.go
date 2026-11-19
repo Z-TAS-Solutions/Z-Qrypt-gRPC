@@ -16,7 +16,7 @@ func main() {
 	}
 
 	nodeID := "ZTAS@0001"
-	nodeAddr := "localhost:50052"
+	nodeAddr := ":50052"
 
 	hubAddr := os.Getenv("REMOTE_GRPC_SERVER")
 

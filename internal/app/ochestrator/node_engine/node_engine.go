@@ -27,7 +27,7 @@ func RunZCoreWHub(nodeID, nodeAddr, hubAddr string) {
 			log.Printf("Received gRPC event: %s", event.Type)
 
 			switch event.Type {
-			case zcore.EventType(0):
+			case zcore.ZPiTrigger:
 				stream, ok := event.Payload.(zscanproto.ZPiController_ToFEventStreamClient)
 				if !ok {
 					log.Println("Error: Payload was not a ToF stream client!")
@@ -36,10 +36,7 @@ func RunZCoreWHub(nodeID, nodeAddr, hubAddr string) {
 
 				go ZCoreService.HandleFusionSession(stream)
 
-			case zcore.EventType(1):
-				log.Println("Sensor lost! Attempting recovery...")
-
-			case zcore.EventType(2):
+			case zcore.ZHubTrigger:
 				log.Println("Received Command From ZCoreHub")
 			}
 
